@@ -35,7 +35,7 @@ import { SquadStat } from "./squad-detail/SquadStat";
 import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity } from "./squad-detail/SquadSide";
 import { ProjectBrief } from "./squad-detail/ProjectBrief";
 import { SprintLink } from "./squad-detail/SprintDetails";
-import { AddMemberDialog, AddTaskDialog, SquadSettingsDialog } from "./squad-detail/SquadDialogs";
+import { AddMemberDialog, AddTaskDialog, CompleteSprintDialog, SquadSettingsDialog } from "./squad-detail/SquadDialogs";
 
 type Tab = "overview" | "members" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
 
@@ -60,7 +60,7 @@ export default function AdminSquadDetail({ id }: { id: string }) {
   const squads = useAdminData(getAdminSquads, tk("We couldn't load the squads. Please try again."));
   const mentors = useAdminData(getAdminMentors, tk("We couldn't load the mentors. Please try again."));
   const [tab, setTab] = useState<Tab>("overview");
-  const [dialog, setDialog] = useState<"settings" | "task" | "member" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "task" | "member" | "sprint" | null>(null);
   const s = res.data;
 
   const refresh = async () => {
@@ -107,6 +107,9 @@ export default function AdminSquadDetail({ id }: { id: string }) {
       )}
       {s && dialog === "task" && <AddTaskDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />}
       {s && dialog === "member" && <AddMemberDialog open squad={s} onClose={() => setDialog(null)} onSaved={refresh} />}
+      {s && dialog === "sprint" && (
+        <CompleteSprintDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />
+      )}
     </AdminSurface>
   );
 }
@@ -124,7 +127,7 @@ function SquadWorkspace({
   s: AdminSquadFull;
   tab: Tab;
   setTab: (tab: Tab) => void;
-  openDialog: (d: "settings" | "task" | "member") => void;
+  openDialog: (d: "settings" | "task" | "member" | "sprint") => void;
   squads: AdminSquad[] | null;
   trackName: string | null;
   refresh: () => Promise<void>;
@@ -170,7 +173,12 @@ function SquadWorkspace({
           <button type="button" onClick={() => openDialog("settings")} className={SECONDARY}>
             <Settings className="size-[1.1em]" /> {t("Squad Settings")}
           </button>
-          <button type="button" disabled title={t("Coming soon")} className={SECONDARY}>
+          <button
+            type="button"
+            onClick={() => openDialog("sprint")}
+            disabled={!sprint || sprint.status !== "Active" || s.status === "Completed"}
+            className={SECONDARY}
+          >
             <Flag className="size-[1.1em]" /> {t("Complete Sprint")}
           </button>
           <button type="button" onClick={() => openDialog("task")} disabled={!sprint || sprint.status !== "Active"} className={BTN_PRIMARY}>
