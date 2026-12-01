@@ -406,6 +406,9 @@ export const addSquadTask = (
   squadId: string,
   body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number }
 ) => api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/tasks`, body);
+/** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
+export const completeSquadSprint = (squadId: string) =>
+  api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/sprints/complete`);
 /** Moves the student to another squad, or out of their squad when squadId is null. */
 export const moveStudentSquad = (studentId: string, squadId: string | null, role?: SquadRole) =>
   api.put<{ squad: AdminSquadFull | null }>(`/api/v1/admin/students/${studentId}/move-squad`, { squadId, role: role ?? null });

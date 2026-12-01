@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import {
   addSquadTask,
+  completeSquadSprint,
   addStudentToSquad,
   getSquadAvailableStudents,
   SQUAD_ROLES,
@@ -186,6 +187,54 @@ export function AddTaskDialog({
           </Field>
         </div>
         <Footer saving={saving} error={error} onClose={onClose} label="Add Task" />
+      </form>
+    </AdminDialog>
+  );
+}
+
+/**
+ * "Complete Sprint": closes the active sprint today and starts the next one for 14 days. Tasks not done yet move to
+ * the new sprint; done tasks stay with the closed one.
+ */
+export function CompleteSprintDialog({
+  open,
+  onClose,
+  squad,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  squad: AdminSquadFull;
+  onSaved: (squad: AdminSquadFull) => void;
+}) {
+  const t = useT();
+  const { saving, error, run } = useSave(onClose);
+  const sprint = squad.sprints.find((p) => p.status === "Active");
+  const next = `Sprint ${String(squad.sprints.length + 1).padStart(2, "0")}`;
+  const moving = sprint ? sprint.tasksTotal - sprint.tasksDone : 0;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => onSaved(await completeSquadSprint(squad.id)), tk("We couldn't complete the sprint. Please try again."));
+  };
+
+  return (
+    <AdminDialog open={open} title="Complete Sprint" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-3 text-[0.8rem]">
+        {sprint ? (
+          <div className="grid gap-2 text-[#334155]">
+            <p>{t("{sprint} closes today with {done} of {total} tasks done.", { sprint: sprint.name, done: sprint.tasksDone, total: sprint.tasksTotal })}</p>
+            <p>{t("{next} starts today and lasts 14 days.", { next })}</p>
+            <p className="font-semibold text-[#0b1b2b]">
+              {moving === 0
+                ? t("Every task is done, so the new sprint starts empty.")
+                : t("{count} unfinished tasks move to {next}.", { count: moving, next })}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[#334155]">{t("This squad has no active sprint yet.")}</p>
+        )}
+        <Footer saving={saving} error={error} onClose={onClose} label="Complete Sprint" />
       </form>
     </AdminDialog>
   );

@@ -446,4 +446,11 @@ export const adminManage: Record<string, string> = {
   "Members in this sprint": "الأعضاء في هذا السبرنت",
   "{count} tasks for the whole squad": "{count} مهام للفريق كله",
   "The monitor marked no delay in this sprint.": "لم يسجّل المشرف أي تأخير في هذا السبرنت.",
+  // Complete Sprint (1 Dec 2026)
+  "{sprint} closes today with {done} of {total} tasks done.": "{sprint} ينتهي اليوم وفيه {done} من {total} مهام منجزة.",
+  "{next} starts today and lasts 14 days.": "{next} يبدأ اليوم ويستمر 14 يومًا.",
+  "Every task is done, so the new sprint starts empty.": "كل المهام منجزة، فالسبرنت الجديد يبدأ فارغًا.",
+  "{count} unfinished tasks move to {next}.": "{count} مهام غير منجزة تنتقل إلى {next}.",
+  "This squad has no active sprint yet.": "هذا الفريق ليس لديه سبرنت نشط بعد.",
+  "We couldn't complete the sprint. Please try again.": "لم نتمكن من إنهاء السبرنت. حاول مرة أخرى.",
 };
