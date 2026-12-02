@@ -132,8 +132,11 @@ export function AddTaskDialog({
   const [description, setDescription] = useState("");
   const [assignee, setAssignee] = useState("");
   const [points, setPoints] = useState(3);
+  // The deadline (2 Dec 2026); empty = the sprint's last day.
+  const [due, setDue] = useState("");
   const { saving, error, run } = useSave(() => {
     setTitle("");
+    setDue("");
     setDescription("");
     onClose();
   });
@@ -149,6 +152,7 @@ export function AddTaskDialog({
             description: description.trim() || undefined,
             assigneeStudentId: assignee || null,
             storyPoints: points,
+            dueDate: due || undefined,
           }),
         ),
       tk("We couldn't add the task. Please try again."),
@@ -186,6 +190,9 @@ export function AddTaskDialog({
             />
           </Field>
         </div>
+        <Field label="Deadline (empty = end of the sprint)">
+          <input type="date" value={due} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDue(e.target.value)} className={FIELD} />
+        </Field>
         <Footer saving={saving} error={error} onClose={onClose} label="Add Task" />
       </form>
     </AdminDialog>

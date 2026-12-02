@@ -453,4 +453,7 @@ export const adminManage: Record<string, string> = {
   "{count} unfinished tasks move to {next}.": "{count} مهام غير منجزة تنتقل إلى {next}.",
   "This squad has no active sprint yet.": "هذا الفريق ليس لديه سبرنت نشط بعد.",
   "We couldn't complete the sprint. Please try again.": "لم نتمكن من إنهاء السبرنت. حاول مرة أخرى.",
+  // Internship task flow (2 Dec 2026)
+  "Deadline (empty = end of the sprint)": "موعد التسليم (فارغ = نهاية السبرنت)",
+  "The project cannot be changed after it was submitted for review or completed.": "لا يمكن تعديل المشروع بعد تسليمه للمراجعة أو اكتماله.",
 };

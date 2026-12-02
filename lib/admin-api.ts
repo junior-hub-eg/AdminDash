@@ -404,7 +404,7 @@ export const updateUseCase = (id: string, body: UseCaseInput) => api.put<UseCase
 export const deleteUseCase = (id: string) => api.delete<void>(`/api/v1/admin/use-cases/${id}`);
 export const addSquadTask = (
   squadId: string,
-  body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number }
+  body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number; dueDate?: string }
 ) => api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/tasks`, body);
 /** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
 export const completeSquadSprint = (squadId: string) =>
