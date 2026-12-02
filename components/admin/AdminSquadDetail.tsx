@@ -39,6 +39,7 @@ import { LoadState, useAdminData } from "./admin-data";
 import { STATUS_LABEL } from "./SquadCard";
 import { Avatar, Bar, shortDate } from "./squad-detail/parts";
 import { TaskBoard } from "./squad-detail/TaskBoard";
+import { LinksPanel } from "./squad-detail/LinksPanel";
 import { MembersPanel } from "./squad-detail/MembersPanel";
 import { SquadStat } from "./squad-detail/SquadStat";
 import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity } from "./squad-detail/SquadSide";
@@ -53,11 +54,12 @@ import {
   SquadSettingsDialog,
 } from "./squad-detail/SquadDialogs";
 
-type Tab = "overview" | "members" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
+type Tab = "overview" | "members" | "links" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: tk("Overview") },
   { key: "members", label: tk("Members") },
+  { key: "links", label: tk("Project Links") },
   { key: "brief", label: tk("Project Brief") },
   { key: "sprints", label: tk("Sprints") },
   { key: "board", label: tk("Task Board (Kanban)") },
@@ -365,6 +367,7 @@ function SquadWorkspace({
         </div>
       )}
       {tab === "members" && <MembersPanel squad={s} squads={squads} onAdd={() => openDialog("member")} onChanged={refresh} />}
+      {tab === "links" && <LinksPanel squadId={s.id} />}
       {tab === "brief" && (
         <ProjectBrief squad={s} onEditProject={() => openDialog("settings")} onUseCases={(useCases) => setSquad({ ...s, useCases })} />
       )}

@@ -428,6 +428,47 @@ export const returnAdminTask = (id: string, comment: string) => api.post<unknown
 export const extendAdminTask = (id: string, dueDate: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/extend`, { dueDate });
 export const updateAdminSprint = (id: string, body: { name?: string; startDate?: string; endDate?: string }) =>
   api.put<AdminSquadFull>(`/api/v1/admin/sprints/${id}`, body);
+/* ---------- Project links and access (2 Dec 2026) ---------- */
+
+export type SquadLinkKind = "Figma" | "GitHub" | "LiveSite" | "Api" | "Demo" | "TestReport" | "Standup" | "Grooming" | "Other";
+export type LinkAccess = "None" | "Pending" | "Invited" | "Granted" | "ReadOnly" | "Failed";
+
+export interface AdminSquadLink {
+  id: string;
+  kind: SquadLinkKind;
+  url: string;
+  access: LinkAccess;
+  accessNote: string | null;
+  accessUpdatedUtc: string | null;
+}
+
+export interface AdminMemberLinks {
+  studentId: string;
+  fullName: string;
+  photoUrl: string | null;
+  role: string;
+  /** Still in the squad (members leave it when the project is completed). */
+  current: boolean;
+  githubUsername: string | null;
+  figmaEmail: string | null;
+  links: AdminSquadLink[];
+}
+
+export interface AdminSquadLinks {
+  squadId: string;
+  squadName: string;
+  projectStatus: string;
+  members: AdminMemberLinks[];
+}
+
+export const getSquadLinks = (squadId: string) => api.get<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links`);
+/** Replaces the squad's links; GitHub links send the member a repository invite. */
+export const saveSquadLinks = (squadId: string, links: { studentId: string; kind: SquadLinkKind; url: string }[]) =>
+  api.put<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links`, { links });
+export const syncSquadLinks = (squadId: string) => api.post<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links/sync`);
+/** The admin shared the Figma file (or another link) by hand. */
+export const markLinkAccess = (linkId: string, granted: boolean) =>
+  api.put<AdminSquadLinks>(`/api/v1/admin/links/${linkId}/access`, { granted });
 /** An API path (such as a signed screenshot link) as a full URL. */
 export const apiHref = (path: string) => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
 /** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
