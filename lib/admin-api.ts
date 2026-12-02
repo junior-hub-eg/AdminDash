@@ -861,3 +861,57 @@ export interface PlatformActivity {
   createdUtc: string;
 }
 export const getPlatformActivity = (limit = 6) => api.get<PlatformActivity[]>(`/api/v1/admin/activity?limit=${limit}`);
+
+// ---------- Phase E (3 Dec 2026): demo video, peer evaluation, squads report ----------
+
+/** What a member was given by teammates: averages from 1 to 5 and comments, never who wrote them. */
+export interface AdminPeerSummary {
+  studentId: string;
+  fullName: string;
+  photoUrl: string | null;
+  role: string;
+  count: number;
+  teamwork: number | null;
+  communication: number | null;
+  delivery: number | null;
+  comments: string[];
+}
+
+export interface AdminSubmissionExtras {
+  demoVideoUrl: string | null;
+  demoSetByName: string | null;
+  demoSetUtc: string | null;
+  reviewersDone: number;
+  reviewersTotal: number;
+  peerReviews: AdminPeerSummary[];
+}
+
+export const getAdminSubmissionExtras = (squadId: string) => api.get<AdminSubmissionExtras>(`/api/v1/admin/squads/${squadId}/submission`);
+
+/** One row of the squads report. Status: InProgress, InReview or Completed. */
+export interface SquadReportRow {
+  squadId: string;
+  name: string;
+  projectTitle: string;
+  level: string;
+  status: "InProgress" | "InReview" | "Completed";
+  monitorName: string | null;
+  members: number;
+  submitted: number;
+  tasksDone: number;
+  tasksTotal: number;
+  progress: number;
+  lateTasks: number;
+  blockedTasks: number;
+  atRisk: boolean;
+  riskReasons: RiskReason[];
+  hasDemo: boolean;
+  peerReviewers: number;
+  reviewRounds: number;
+  lastDecision: "Approved" | "ChangesRequested" | null;
+  averageScore: number | null;
+  revealedUtc: string | null;
+  completedUtc: string | null;
+}
+
+export const getSquadsReport = () => api.get<SquadReportRow[]>("/api/v1/admin/reports/squads");

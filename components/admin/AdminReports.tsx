@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Filter } from "lucide-react";
-import { getAdminMentors, getAdminReport, getAdminSquads, getAdminTracks, getSystemReport, type ReportPeriod } from "@/lib/admin-api";
+import { getAdminMentors, getAdminReport, getAdminSquads, getAdminTracks, getSquadsReport, getSystemReport, type ReportPeriod } from "@/lib/admin-api";
 import {
   downloadReportExport,
   getReportSchedule,
@@ -40,6 +40,7 @@ import { LevelDonut } from "./reports/LevelDonut";
 import { SquadVelocity } from "./reports/SquadVelocity";
 import { MentorWorkload } from "./reports/MentorWorkload";
 import { ReportBuilder } from "./reports/ReportBuilder";
+import { SquadsReport } from "./reports/SquadsReport";
 
 const FAIL = tk("We couldn't load the report. Please try again.");
 const TRENDS_FAIL = tk("We couldn't load the trends. Please try again.");
@@ -98,6 +99,7 @@ export default function AdminReports() {
   const tracks = useAdminData(getAdminTracks, tk("We couldn't load the tracks. Please try again."));
   const squads = useAdminData(getAdminSquads, tk("We couldn't load the squads. Please try again."));
   const mentors = useAdminData(getAdminMentors, tk("We couldn't load the mentors. Please try again."));
+  const squadsReport = useAdminData(getSquadsReport, tk("We couldn't load the squads report. Please try again."));
   const schedule = useAdminData(getReportSchedule, tk("We couldn't load your email schedule. Please try again."));
 
   const allTracks = useMemo(() => tracks.data?.tracks ?? [], [tracks.data]);
@@ -154,6 +156,10 @@ export default function AdminReports() {
         <PrintSection breakBefore className="grid gap-[1.4em] 2xl:grid-cols-2 print:grid-cols-1">
           <SquadVelocity squads={squads.data} error={squads.error} onRetry={squads.reload} />
           <MentorWorkload mentors={shownMentors} mentorship={system.data?.mentorship ?? null} error={mentors.error} onRetry={mentors.reload} />
+        </PrintSection>
+
+        <PrintSection breakBefore>
+          <SquadsReport rows={squadsReport.data} error={squadsReport.error} onRetry={squadsReport.reload} />
         </PrintSection>
 
         <ScheduleCard

@@ -46,6 +46,7 @@ import { SquadStat } from "./squad-detail/SquadStat";
 import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity, workActivity } from "./squad-detail/SquadSide";
 import { ProjectBrief } from "./squad-detail/ProjectBrief";
 import { LeaveRequestsPanel, RiskBanner } from "./squad-detail/WatchPanels";
+import { SubmissionPanel } from "./squad-detail/SubmissionPanel";
 import { SprintLink } from "./squad-detail/SprintDetails";
 import {
   AddMemberDialog,
@@ -195,6 +196,7 @@ function SquadWorkspace({
   const side = (
     <aside className="grid min-w-0 content-start gap-[1.2em]">
       {s.status !== "Completed" && <LeaveRequestsPanel squadId={s.id} onChanged={() => void refresh()} />}
+      <SubmissionPanel squadId={s.id} />
       <MentorNotes mentorName={s.monitor?.fullName ?? null} />
       <Leaderboard ranked={ranked} sprintName={sprint?.name ?? null} />
       <LiveActivity events={events} now={now} onViewAll={() => setTab("activity")} />
