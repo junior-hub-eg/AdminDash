@@ -5,6 +5,12 @@ import { LoaderCircle } from "lucide-react";
 import {
   addSquadTask,
   completeSquadSprint,
+  setSquadMonitor,
+  updateAdminSprint,
+  updateAdminTask,
+  type AdminMentor,
+  type AdminSprint,
+  type AdminSquadTask,
   addStudentToSquad,
   getSquadAvailableStudents,
   SQUAD_ROLES,
@@ -72,21 +78,37 @@ export function SquadSettingsDialog({
   onClose,
   squad,
   onSaved,
+  mentors,
 }: {
   open: boolean;
   onClose: () => void;
   squad: AdminSquadFull;
   onSaved: (squad: AdminSquadFull) => void;
+  /** Active mentors the admin can make the squad's monitor (2 Dec 2026: the admin may change the mentor). */
+  mentors?: AdminMentor[] | null;
 }) {
   const [name, setName] = useState(squad.name);
   const [title, setTitle] = useState(squad.projectTitle);
   const [description, setDescription] = useState(squad.projectDescription);
+  const [monitor, setMonitor] = useState(squad.monitor?.id ?? "");
   const { saving, error, run } = useSave(onClose);
+  const t = useT();
+  const choices = (mentors ?? []).filter((m) => m.isActive || m.id === squad.monitor?.id);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(
-      async () => onSaved(await updateSquadProject(squad.id, { name, projectTitle: title, projectDescription: description })),
+      async () => {
+        if (monitor && monitor !== (squad.monitor?.id ?? "")) await setSquadMonitor(squad.id, monitor);
+        // Only changed fields: the project is locked after it was submitted, the name never is.
+        onSaved(
+          await updateSquadProject(squad.id, {
+            name,
+            projectTitle: title !== squad.projectTitle ? title : undefined,
+            projectDescription: description !== squad.projectDescription ? description : undefined,
+          }),
+        );
+      },
       tk("We couldn't save the squad. Please try again."),
     );
   };
@@ -109,6 +131,16 @@ export function SquadSettingsDialog({
             onChange={(e) => setDescription(e.target.value)}
             className={`${FIELD} h-auto py-2`}
           />
+        </Field>
+        <Field label="Mentor (monitor)">
+          <select value={monitor} onChange={(e) => setMonitor(e.target.value)} className={FIELD}>
+            {!squad.monitor && <option value="">{t("No monitor yet")}</option>}
+            {choices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.fullName} · {m.trackName}
+              </option>
+            ))}
+          </select>
         </Field>
         <Footer saving={saving} error={error} onClose={onClose} label="Save" />
       </form>
@@ -333,6 +365,121 @@ export function AddMemberDialog({
           {trackRole && <span className="text-[0.72rem] font-normal text-[#5b6b7c]">{t("The role follows the student's track.")}</span>}
         </Field>
         <Footer saving={saving} error={error} onClose={onClose} label="Add Member" />
+      </form>
+    </AdminDialog>
+  );
+}
+
+/** The admin edits or reassigns a task; a new deadline also unlocks a late task (2 Dec 2026). */
+export function EditTaskDialog({
+  task,
+  squad,
+  onClose,
+  onSaved,
+}: {
+  task: AdminSquadTask;
+  squad: AdminSquadFull;
+  onClose: () => void;
+  onSaved: (squad: AdminSquadFull) => void;
+}) {
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? "");
+  const [assignee, setAssignee] = useState(task.assigneeStudentId ?? "");
+  const [points, setPoints] = useState(task.storyPoints);
+  const [due, setDue] = useState(task.dueDate ?? "");
+  const { saving, error, run } = useSave(onClose);
+  const t = useT();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    run(
+      async () =>
+        onSaved(
+          await updateAdminTask(task.id, {
+            title: title.trim(),
+            description: description.trim(),
+            assigneeStudentId: assignee && assignee !== task.assigneeStudentId ? assignee : undefined,
+            storyPoints: points,
+            dueDate: due && due !== task.dueDate ? due : undefined,
+          }),
+        ),
+      tk("We couldn't save the task. Please try again."),
+    );
+  };
+
+  return (
+    <AdminDialog open title="Edit Task" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-3 text-[0.8rem]">
+        <Field label="Title">
+          <input required maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} className={FIELD} />
+        </Field>
+        <Field label="Description">
+          <textarea rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} className={`${FIELD} h-auto py-2`} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Assignee">
+            <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className={FIELD}>
+              {!task.assigneeStudentId && <option value="">{t("Whole Squad")}</option>}
+              {squad.members.map((m) => (
+                <option key={m.studentId} value={m.studentId}>
+                  {m.fullName}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Story points">
+            <input type="number" min={1} max={13} value={points} onChange={(e) => setPoints(Math.min(13, Math.max(1, Number(e.target.value) || 1)))} className={FIELD} />
+          </Field>
+        </div>
+        <Field label="Deadline">
+          {/* A past deadline stays as it is unless the admin picks a new one (today or later). */}
+          <input type="date" value={due} min={due !== (task.dueDate ?? "") ? today : undefined} onChange={(e) => setDue(e.target.value)} className={FIELD} />
+        </Field>
+        <Footer saving={saving} error={error} onClose={onClose} label="Save" />
+      </form>
+    </AdminDialog>
+  );
+}
+
+/** The admin renames a sprint or changes its dates. */
+export function EditSprintDialog({
+  sprint,
+  onClose,
+  onSaved,
+}: {
+  sprint: AdminSprint;
+  onClose: () => void;
+  onSaved: (squad: AdminSquadFull) => void;
+}) {
+  const [name, setName] = useState(sprint.name);
+  const [start, setStart] = useState(sprint.startDate);
+  const [end, setEnd] = useState(sprint.endDate);
+  const { saving, error, run } = useSave(onClose);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    run(
+      async () => onSaved(await updateAdminSprint(sprint.id, { name: name.trim(), startDate: start, endDate: end })),
+      tk("We couldn't save the sprint. Please try again."),
+    );
+  };
+
+  return (
+    <AdminDialog open title="Edit Sprint" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-3 text-[0.8rem]">
+        <Field label="Sprint name">
+          <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={FIELD} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Start date">
+            <input type="date" required value={start} max={end} onChange={(e) => setStart(e.target.value)} className={FIELD} />
+          </Field>
+          <Field label="End date">
+            <input type="date" required value={end} min={start} onChange={(e) => setEnd(e.target.value)} className={FIELD} />
+          </Field>
+        </div>
+        <Footer saving={saving} error={error} onClose={onClose} label="Save" />
       </form>
     </AdminDialog>
   );

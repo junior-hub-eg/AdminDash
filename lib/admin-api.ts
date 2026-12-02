@@ -1,5 +1,5 @@
 /** The admin pages (backend AdminController, 23 Oct 2026). Only the admin account can call these. */
-import { api } from "@/lib/api-client";
+import { api, API_BASE_URL } from "@/lib/api-client";
 
 export type TrackLevel = "Beginner" | "Intermediate" | "Advanced";
 
@@ -340,6 +340,17 @@ export interface AdminSquadTask {
   assigneeName: string | null;
   updatedUtc: string;
   completedUtc: string | null;
+  /** The deadline (2 Dec 2026), yyyy-MM-dd; daysLeft is negative once past. */
+  dueDate?: string | null;
+  daysLeft?: number | null;
+  isLate?: boolean;
+  /** Late and not extended yet. */
+  canExtend?: boolean;
+  extended?: boolean;
+  evidenceUrl?: string | null;
+  /** A signed API path to the screenshot. */
+  evidenceImageUrl?: string | null;
+  returnComment?: string | null;
 }
 
 export type UseCaseInput = Omit<UseCase, "id" | "updatedUtc" | "sortOrder"> & { sortOrder?: number };
@@ -406,6 +417,19 @@ export const addSquadTask = (
   squadId: string,
   body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number; dueDate?: string }
 ) => api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/tasks`, body);
+/** The admin controls everything in a squad (2 Dec 2026): edit, reassign, delete and review any task, change a sprint. */
+export const updateAdminTask = (
+  id: string,
+  body: { title?: string; description?: string; assigneeStudentId?: string; storyPoints?: number; dueDate?: string },
+) => api.put<AdminSquadFull>(`/api/v1/admin/tasks/${id}`, body);
+export const deleteAdminTask = (id: string) => api.delete<void>(`/api/v1/admin/tasks/${id}`);
+export const approveAdminTask = (id: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/approve`);
+export const returnAdminTask = (id: string, comment: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/return`, { comment });
+export const extendAdminTask = (id: string, dueDate: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/extend`, { dueDate });
+export const updateAdminSprint = (id: string, body: { name?: string; startDate?: string; endDate?: string }) =>
+  api.put<AdminSquadFull>(`/api/v1/admin/sprints/${id}`, body);
+/** An API path (such as a signed screenshot link) as a full URL. */
+export const apiHref = (path: string) => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
 /** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
 export const completeSquadSprint = (squadId: string) =>
   api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/sprints/complete`);
