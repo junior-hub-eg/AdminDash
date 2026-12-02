@@ -351,6 +351,9 @@ export interface AdminSquadTask {
   /** A signed API path to the screenshot. */
   evidenceImageUrl?: string | null;
   returnComment?: string | null;
+  /** The student said they are stuck (phase D): why, and since when. */
+  blockedReason?: string | null;
+  blockedUtc?: string | null;
 }
 
 export type UseCaseInput = Omit<UseCase, "id" | "updatedUtc" | "sortOrder"> & { sortOrder?: number };
@@ -371,7 +374,12 @@ export interface AdminSquadFull {
   projectRevealedUtc: string | null;
   completedUtc: string | null;
   tasks: AdminSquadTask[] | null;
+  /** Set by the hourly watch while the squad is at risk (phase D). */
+  atRiskSinceUtc?: string | null;
+  riskReasons?: RiskReason[];
 }
+
+export type RiskReason = "BehindSchedule" | "LateTasks" | "BlockedTasks" | "InactiveMembers";
 
 export interface AvailableSquadStudent {
   id: string;
@@ -426,6 +434,30 @@ export const deleteAdminTask = (id: string) => api.delete<void>(`/api/v1/admin/t
 export const approveAdminTask = (id: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/approve`);
 export const returnAdminTask = (id: string, comment: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/return`, { comment });
 export const extendAdminTask = (id: string, dueDate: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/extend`, { dueDate });
+/** Clear a student's "I'm blocked" flag. */
+export const unblockAdminTask = (id: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/unblock`);
+
+export interface AdminLeaveRequest {
+  id: string;
+  squadId: string;
+  squadName: string;
+  studentId: string;
+  studentName: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected" | "Cancelled";
+  decisionNote: string | null;
+  decidedUtc: string | null;
+  createdUtc: string;
+}
+
+/** Every leave request, newest first. */
+export const getAdminLeaveRequests = () => api.get<AdminLeaveRequest[]>("/api/v1/admin/leave-requests");
+/** Approve (the student's open deadlines move later by the leave's length) or reject. */
+export const decideAdminLeave = (id: string, approve: boolean, note?: string) =>
+  api.post<AdminLeaveRequest>(`/api/v1/admin/leave-requests/${id}/decide`, { approve, note: note || undefined });
 export const updateAdminSprint = (id: string, body: { name?: string; startDate?: string; endDate?: string }) =>
   api.put<AdminSquadFull>(`/api/v1/admin/sprints/${id}`, body);
 /* ---------- Project links and access (2 Dec 2026) ---------- */

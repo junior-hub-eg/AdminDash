@@ -518,4 +518,20 @@ export const adminManage: Record<string, string> = {
   "commented in Figma": "علّق في Figma",
   "Someone outside the squad": "شخص من خارج السكواد",
   "We couldn't load the GitHub and Figma activity.": "تعذّر تحميل نشاط GitHub وFigma.",
+
+  // Phase D: blocked tasks, squads at risk, leave requests
+  "Blocked:": "متوقفة:",
+  "Mark as unblocked": "رفع حالة التوقف",
+  "This squad is at risk": "هذا الفريق معرّض للخطر",
+  "Behind the sprint schedule": "متأخر عن جدول السبرنت",
+  "Two or more late tasks": "مهمتان متأخرتان أو أكثر",
+  "A task has been blocked for 2 days": "مهمة متوقفة منذ يومين",
+  "Half the members have been inactive for 5 days": "نصف الأعضاء غير نشطين منذ 5 أيام",
+  "Waiting for a decision": "بانتظار القرار",
+  "Not approved": "لم تتم الموافقة",
+  "Withdrawn": "مسحوب",
+  "Leave requests": "طلبات الإجازة",
+  "An approved leave moves the student's open deadlines later by its length.": "عند الموافقة على الإجازة تُؤجَّل مواعيد مهام الطالب المفتوحة بعدد أيامها.",
+  "Why not? (optional)": "سبب الرفض (اختياري)",
+  "We couldn't load the leave requests.": "تعذّر تحميل طلبات الإجازة.",
 };

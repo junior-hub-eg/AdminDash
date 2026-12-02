@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Clock, ExternalLink, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Clock, ExternalLink, OctagonAlert, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { errorMessage } from "@/lib/api-client";
 import {
   apiHref,
@@ -9,6 +9,7 @@ import {
   deleteAdminTask,
   extendAdminTask,
   returnAdminTask,
+  unblockAdminTask,
   type AdminSquadTask,
 } from "@/lib/admin-api";
 import { useT } from "@/lib/i18n/client";
@@ -72,6 +73,19 @@ export function TaskCardControls({ task, onEdit, onChanged }: { task: AdminSquad
           </span>
           {task.extended && <span className="text-[0.7em] font-semibold text-[#a35f00]">{t("Extended once")}</span>}
         </p>
+      )}
+      {task.blockedReason && (
+        <div className="grid gap-[0.35em] rounded-[0.6em] bg-[#fdecec] px-[0.6em] py-[0.45em] text-[0.78em] text-[#9b1c1c]">
+          <p className="flex items-start gap-[0.35em]">
+            <OctagonAlert className="mt-[0.15em] size-[1em] shrink-0" aria-hidden="true" />
+            <span>
+              <span className="font-semibold">{t("Blocked:")}</span> {task.blockedReason}
+            </span>
+          </p>
+          <button type="button" disabled={busy} onClick={() => run(unblockAdminTask(task.id))} className={`${CHIP} w-fit bg-[#b83232] text-white`}>
+            {t("Mark as unblocked")}
+          </button>
+        </div>
       )}
       {task.returnComment && task.status !== "Done" && (
         <p className="rounded-[0.6em] bg-[#fff4e0] px-[0.6em] py-[0.4em] text-[0.78em] text-[#8a5300]">
