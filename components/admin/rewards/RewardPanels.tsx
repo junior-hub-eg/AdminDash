@@ -31,6 +31,9 @@ export const REASON_LABEL: Record<XpReason, string> = {
   GrammarSentenceRight: tk("Grammar sentence parsed right"),
   GrammarQuickCheck: tk("Grammar Quick Check (per right answer)"),
   BadgeBonus: tk("Badge XP bonus"),
+  CommitPushed: tk("Commit pushed to the squad repository"),
+  PullRequestMerged: tk("Pull request merged"),
+  FigmaVersionSaved: tk("Figma version saved"),
 };
 
 const REASON_CATEGORY: Record<XpReason, string> = {
@@ -45,6 +48,9 @@ const REASON_CATEGORY: Record<XpReason, string> = {
   GrammarSentenceRight: tk("Teaching"),
   GrammarQuickCheck: tk("Teaching"),
   BadgeBonus: tk("Badges"),
+  CommitPushed: tk("Internship"),
+  PullRequestMerged: tk("Internship"),
+  FigmaVersionSaved: tk("Internship"),
 };
 
 export const RARITY_TONE: Record<BadgeRarity, PillTone> = { Common: "gray", Rare: "cyan", Epic: "violet", Legendary: "amber" };

@@ -16,7 +16,10 @@ export type XpReason =
   | "VideoLinkChecked"
   | "GrammarSentenceRight"
   | "GrammarQuickCheck"
-  | "BadgeBonus";
+  | "BadgeBonus"
+  | "CommitPushed"
+  | "PullRequestMerged"
+  | "FigmaVersionSaved";
 
 export type BadgeRarity = "Common" | "Rare" | "Epic" | "Legendary";
 export type BadgeType = "SubjectLink" | "Track" | "Recruitment";

@@ -27,6 +27,7 @@ import {
   getAdminMentors,
   getAdminSquadFull,
   getAdminSquads,
+  getSquadActivity,
   type AdminSprint,
   type AdminSquad,
   type AdminSquadFull,
@@ -42,7 +43,7 @@ import { TaskBoard } from "./squad-detail/TaskBoard";
 import { LinksPanel } from "./squad-detail/LinksPanel";
 import { MembersPanel } from "./squad-detail/MembersPanel";
 import { SquadStat } from "./squad-detail/SquadStat";
-import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity } from "./squad-detail/SquadSide";
+import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity, workActivity } from "./squad-detail/SquadSide";
 import { ProjectBrief } from "./squad-detail/ProjectBrief";
 import { SprintLink } from "./squad-detail/SprintDetails";
 import {
@@ -178,7 +179,9 @@ function SquadWorkspace({
   const daysLeft = sprint ? Math.ceil((new Date(sprint.endDate).getTime() - now) / 86_400_000) : null;
   const squadXp = s.members.reduce((n, m) => n + m.totalXp, 0);
   const ranked = [...s.members].sort((a, b) => b.totalXp - a.totalXp);
-  const events = taskActivity(tasks);
+  const loadWork = useCallback(() => getSquadActivity(s.id), [s.id]);
+  const work = useAdminData(loadWork, tk("We couldn't load the GitHub and Figma activity.")).data?.items ?? [];
+  const events = [...taskActivity(tasks), ...workActivity(work)].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const completion = Math.round(sprint?.progress ?? s.progress);
 
   const tabLabel = (key: Tab, label: string) =>

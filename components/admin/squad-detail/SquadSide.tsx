@@ -1,7 +1,7 @@
 "use client";
 
-import { Activity, BellRing, CalendarClock, MessageSquareText, Trophy } from "lucide-react";
-import type { AdminSquadFull, AdminSquadTask, SquadTaskStatus } from "@/lib/admin-api";
+import { Activity, BellRing, CalendarClock, MessageCircle, PenTool, GitCommitHorizontal, GitMerge, GitPullRequest, MessageSquareText, Trophy } from "lucide-react";
+import type { AdminSquadFull, AdminSquadTask, SquadTaskStatus, WorkActivity, WorkActivityKind } from "@/lib/admin-api";
 import { useT } from "@/lib/i18n/client";
 import { dateLocale, tk } from "@/lib/i18n/translate";
 import { PANEL } from "../page-parts";
@@ -21,7 +21,28 @@ const DOT: Record<SquadTaskStatus, string> = {
   Done: "bg-[#17935f]",
 };
 
-export type SquadEvent = { id: string; at: string; who: string | null; task: string; status: SquadTaskStatus };
+export type SquadEvent = {
+  id: string;
+  at: string;
+  who: string | null;
+  task: string;
+  status: SquadTaskStatus;
+  /** A commit, pull request or Figma version from the webhooks (phase C). */
+  work?: WorkActivity;
+};
+
+const WORK: Record<WorkActivityKind, { label: string; Icon: typeof PenTool; tone: string }> = {
+  Commit: { label: tk("pushed a commit"), Icon: GitCommitHorizontal, tone: "bg-[#14365a]" },
+  PullRequestOpened: { label: tk("opened a pull request"), Icon: GitPullRequest, tone: "bg-[#0b89a6]" },
+  PullRequestMerged: { label: tk("merged a pull request"), Icon: GitMerge, tone: "bg-[#7c3aed]" },
+  FigmaVersion: { label: tk("saved a Figma version"), Icon: PenTool, tone: "bg-[#f24e1e]" },
+  FigmaComment: { label: tk("commented in Figma"), Icon: MessageCircle, tone: "bg-[#a259ff]" },
+};
+
+/** The webhook activity as feed events, newest first. */
+export function workActivity(items: WorkActivity[]): SquadEvent[] {
+  return items.map((w) => ({ id: w.id, at: w.occurredUtc, who: w.studentName ?? w.actor, task: w.title, status: "Done" as const, work: w }));
+}
 
 /**
  * The squad has no activity API, so the feed is read from its tasks: a done task gives
@@ -110,6 +131,31 @@ export function Leaderboard({ ranked, sprintName }: { ranked: AdminSquadFull["me
 
 function EventLine({ e, now }: { e: SquadEvent; now: number }) {
   const t = useT();
+  if (e.work) {
+    const w = WORK[e.work.kind];
+    return (
+      <li className="relative ps-[1.4em]">
+        <span className={`absolute start-0 top-[0.2em] grid size-[1em] place-items-center rounded-full text-white ${w.tone}`}>
+          <w.Icon className="size-[0.65em]" />
+        </span>
+        <p className="text-[0.7em] text-[#8a97a6]">
+          {timeAgo(e.at, now)}
+          {e.work.xpAwarded > 0 && <span className="ms-[0.5em] font-bold text-[#17935f]">+{e.work.xpAwarded} XP</span>}
+        </p>
+        <p className="text-[0.8em] leading-snug text-[#14365a]">
+          <span className="font-semibold text-[#0b89a6]">{e.who ?? t("Someone outside the squad")}</span> {t(w.label)}
+          {" · "}
+          {e.work.url ? (
+            <a href={e.work.url} target="_blank" rel="noreferrer" className="break-words hover:underline">
+              {e.task}
+            </a>
+          ) : (
+            <span className="break-words">{e.task}</span>
+          )}
+        </p>
+      </li>
+    );
+  }
   return (
     <li className="relative ps-[1.4em]">
       <span className={`absolute start-0 top-[0.35em] size-[0.6em] rounded-full ${DOT[e.status]}`} />
@@ -152,7 +198,7 @@ export function LiveActivity({ events, now, onViewAll }: { events: SquadEvent[];
   );
 }
 
-/** The "Activity Feed" tab: every task change of the sprint, newest first, grouped by day. */
+/** The "Activity Feed" tab: every task change of the sprint and the GitHub and Figma activity, newest first, grouped by day. */
 export function ActivityFeed({ events, now }: { events: SquadEvent[]; now: number }) {
   const t = useT();
   const days = new Map<string, SquadEvent[]>();

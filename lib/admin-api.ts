@@ -469,6 +469,29 @@ export const syncSquadLinks = (squadId: string) => api.post<AdminSquadLinks>(`/a
 /** The admin shared the Figma file (or another link) by hand. */
 export const markLinkAccess = (linkId: string, granted: boolean) =>
   api.put<AdminSquadLinks>(`/api/v1/admin/links/${linkId}/access`, { granted });
+/** What GitHub or Figma reported on the squad's project (phase C, 2 Dec 2026). */
+export type WorkActivityKind = "Commit" | "PullRequestOpened" | "PullRequestMerged" | "FigmaVersion" | "FigmaComment";
+export interface WorkActivity {
+  id: string;
+  source: "GitHub" | "Figma";
+  kind: WorkActivityKind;
+  title: string;
+  url: string | null;
+  /** The GitHub login or Figma handle. */
+  actor: string | null;
+  /** Null when the login or handle matches no member. */
+  studentId: string | null;
+  studentName: string | null;
+  xpAwarded: number;
+  occurredUtc: string;
+  createdUtc: string;
+}
+export interface SquadWorkActivity {
+  squadId: string;
+  items: WorkActivity[];
+}
+export const getSquadActivity = (squadId: string) => api.get<SquadWorkActivity>(`/api/v1/admin/squads/${squadId}/activity`);
+
 /** An API path (such as a signed screenshot link) as a full URL. */
 export const apiHref = (path: string) => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
 /** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
