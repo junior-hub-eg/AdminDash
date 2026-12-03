@@ -50,6 +50,7 @@ import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity, wor
 import { ProjectBrief } from "./squad-detail/ProjectBrief";
 import { LeaveRequestsPanel, RiskBanner } from "./squad-detail/WatchPanels";
 import { SubmissionPanel } from "./squad-detail/SubmissionPanel";
+import { ProjectDecisionPanel } from "./squad-detail/ProjectDecisionPanel";
 import { SprintLink } from "./squad-detail/SprintDetails";
 import { ProjectClock } from "./squad-detail/ProjectClock";
 import {
@@ -204,6 +205,7 @@ function SquadWorkspace({
   const side = (
     <aside className="grid min-w-0 content-start gap-[1.2em]">
       {s.status !== "Completed" && <LeaveRequestsPanel squadId={s.id} onChanged={() => void refresh()} />}
+      {s.status === "InReview" && <ProjectDecisionPanel squadId={s.id} onDecided={() => void refresh()} />}
       <SubmissionPanel squadId={s.id} />
       <MentorNotes mentorName={s.monitor?.fullName ?? null} />
       <Leaderboard ranked={ranked} sprintName={sprint?.name ?? null} />
