@@ -598,4 +598,12 @@ export const adminManage: Record<string, string> = {
   "The deadline has passed.": "الموعد النهائي مضى.",
   "No member of this squad has this name or e-mail.": "لا يوجد عضو في الفريق بهذا الاسم أو الإيميل.",
   "Write the deadline as 2026-12-10.": "اكتب الموعد بالشكل 2026-12-10.",
+  "Project waiting for a decision": "مشروع في انتظار القرار",
+  "Every member submitted. Approve to complete the project, or send it back with what to change. The students and the mentor are told.":
+    "كل الأعضاء سلّموا. وافق لإنهاء المشروع، أو أرجعه مع المطلوب تعديله. الطلاب والمنتور هيوصلهم إشعار.",
+  "Feedback to the squad": "ملاحظاتك للفريق",
+  "Write your feedback to the squad first.": "اكتب ملاحظاتك للفريق الأول.",
+  "Approve and complete this project? This cannot be undone.": "توافق على المشروع وتنهيه؟ لا يمكن التراجع عن ده.",
+  "Yes, approve": "نعم، وافق",
+  "Approve project": "الموافقة على المشروع",
 };

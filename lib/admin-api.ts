@@ -1023,3 +1023,7 @@ export function importSquadTasks(squadId: string, file: File, save: boolean) {
   form.append("file", file);
   return api.postForm<TaskImport>(`/api/v1/admin/squads/${squadId}/tasks/import?save=${save}`, form);
 }
+
+/** The admin approves a submitted project or sends it back with changes, as the squad's mentor does (3 Dec 2026). */
+export const reviewAdminProject = (squadId: string, decision: "Approved" | "ChangesRequested", feedback: string) =>
+  api.post<unknown>(`/api/v1/admin/squads/${squadId}/review`, { decision, feedback });
