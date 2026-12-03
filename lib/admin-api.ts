@@ -997,3 +997,29 @@ export interface SprintReport extends Omit<ClockSprint, "id"> {
 export const getAdminSquadClock = (squadId: string) => api.get<ProjectClock>(`/api/v1/admin/squads/${squadId}/clock`);
 export const getAdminSquadSprint = (squadId: string, sprintId: string) =>
   api.get<SprintReport>(`/api/v1/admin/squads/${squadId}/sprints/${sprintId}`);
+
+/** A row of a task sheet as the server read it (3 Dec 2026). */
+export interface TaskImportRow {
+  line: number;
+  title: string;
+  description: string | null;
+  assigneeStudentId: string | null;
+  assigneeName: string | null;
+  role: string | null;
+  storyPoints: number;
+  dueDate: string;
+  errors: string[];
+}
+export interface TaskImport {
+  sprintName: string;
+  sprintEnd: string;
+  created: number;
+  hasErrors: boolean;
+  rows: TaskImportRow[];
+}
+/** Reads an Excel or CSV task sheet; with save, adds its tasks to the active sprint when no row is wrong. */
+export function importSquadTasks(squadId: string, file: File, save: boolean) {
+  const form = new FormData();
+  form.append("file", file);
+  return api.postForm<TaskImport>(`/api/v1/admin/squads/${squadId}/tasks/import?save=${save}`, form);
+}
