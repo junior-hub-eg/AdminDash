@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n/client";
 import { tk } from "@/lib/i18n/translate";
 import { PANEL } from "../page-parts";
 import { Avatar, shortDate } from "./parts";
+import { TaskCardControls } from "./TaskCardControls";
 
 const COLUMNS: { status: SquadTaskStatus; label: string; dot: string }[] = [
   { status: "ToDo", label: tk("To Do"), dot: "bg-[#3d4f61]" },
@@ -28,7 +29,8 @@ const CONTROL =
   "inline-flex h-[2.3em] items-center gap-[0.4em] rounded-[0.6em] bg-[#eef3fb] px-[0.8em] text-[0.74em] font-semibold text-[#14365a] hover:bg-[#e3ecf7]";
 
 /**
- * The sprint's Kanban board, read from the squad's tasks (the students move their own tasks).
+ * The sprint's Kanban board, read from the squad's tasks (the students move their own tasks; the admin edits, deletes
+ * and reviews any task, 2 Dec 2026).
  * Filter by assignee, sort and compact mode work on the loaded tasks only.
  */
 export function TaskBoard({
@@ -36,11 +38,15 @@ export function TaskBoard({
   tasks,
   members,
   onAdd,
+  onEdit,
+  onChanged,
 }: {
   sprintName: string | null;
   tasks: AdminSquadTask[];
   members: AdminSquadMember[];
   onAdd: () => void;
+  onEdit: (task: AdminSquadTask) => void;
+  onChanged: () => void;
 }) {
   const t = useT();
   const [assignee, setAssignee] = useState("all");
@@ -128,7 +134,7 @@ export function TaskBoard({
                 const member = task.assigneeStudentId ? byId.get(task.assigneeStudentId) : undefined;
                 const done = task.status === "Done";
                 return (
-                  <article key={task.id} className={`rounded-[0.8em] bg-white shadow-[0_2px_8px_rgba(20,54,90,0.06)] ${compact ? "p-[0.6em]" : "p-[0.8em]"}`}>
+                  <article key={task.id} className={`min-w-0 rounded-[0.8em] bg-white shadow-[0_2px_8px_rgba(20,54,90,0.06)] ${compact ? "p-[0.6em]" : "p-[0.8em]"}`}>
                     <div className="flex items-start justify-between gap-[0.5em]">
                       <span
                         className={`inline-flex items-center gap-[0.3em] rounded-[0.4em] px-[0.55em] py-[0.15em] text-[0.66em] font-semibold ${
@@ -158,6 +164,8 @@ export function TaskBoard({
                         <Hourglass className="size-[1.1em] shrink-0" /> {t("Pending Mentor Signoff")}
                       </p>
                     )}
+
+                    {!compact && <TaskCardControls task={task} onEdit={() => onEdit(task)} onChanged={onChanged} />}
 
                     <div className="mt-[0.6em] flex items-center justify-between gap-[0.5em] text-[0.72em] text-[#5b6b7c]">
                       <span className="flex min-w-0 items-center gap-[0.4em]">

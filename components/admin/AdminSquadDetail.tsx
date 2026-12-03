@@ -19,10 +19,22 @@ import {
   SquarePlus,
   Star,
   TrendingUp,
+  Pencil,
   Wand2,
   Zap,
 } from "lucide-react";
-import { getAdminMentors, getAdminSquadFull, getAdminSquads, type AdminSquad, type AdminSquadFull } from "@/lib/admin-api";
+import {
+  getAdminMentors,
+  getAdminSquadClock,
+  getAdminSquadFull,
+  getAdminSquadSprint,
+  getAdminSquads,
+  getSquadActivity,
+  type AdminSprint,
+  type AdminSquad,
+  type AdminSquadFull,
+  type AdminSquadTask,
+} from "@/lib/admin-api";
 import { useT } from "@/lib/i18n/client";
 import { tk } from "@/lib/i18n/translate";
 import { AdminSurface, BTN_PRIMARY, PANEL } from "./page-parts";
@@ -30,18 +42,30 @@ import { LoadState, useAdminData } from "./admin-data";
 import { STATUS_LABEL } from "./SquadCard";
 import { Avatar, Bar, shortDate } from "./squad-detail/parts";
 import { TaskBoard } from "./squad-detail/TaskBoard";
+import { LinksPanel } from "./squad-detail/LinksPanel";
 import { MembersPanel } from "./squad-detail/MembersPanel";
 import { SquadStat } from "./squad-detail/SquadStat";
-import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity } from "./squad-detail/SquadSide";
+import { ActivityFeed, Leaderboard, LiveActivity, MentorNotes, taskActivity, workActivity } from "./squad-detail/SquadSide";
 import { ProjectBrief } from "./squad-detail/ProjectBrief";
+import { LeaveRequestsPanel, RiskBanner } from "./squad-detail/WatchPanels";
+import { SubmissionPanel } from "./squad-detail/SubmissionPanel";
 import { SprintLink } from "./squad-detail/SprintDetails";
-import { AddMemberDialog, AddTaskDialog, SquadSettingsDialog } from "./squad-detail/SquadDialogs";
+import { ProjectClock } from "./squad-detail/ProjectClock";
+import {
+  AddMemberDialog,
+  AddTaskDialog,
+  CompleteSprintDialog,
+  EditSprintDialog,
+  EditTaskDialog,
+  SquadSettingsDialog,
+} from "./squad-detail/SquadDialogs";
 
-type Tab = "overview" | "members" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
+type Tab = "overview" | "members" | "links" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: tk("Overview") },
   { key: "members", label: tk("Members") },
+  { key: "links", label: tk("Project Links") },
   { key: "brief", label: tk("Project Brief") },
   { key: "sprints", label: tk("Sprints") },
   { key: "board", label: tk("Task Board (Kanban)") },
@@ -60,7 +84,9 @@ export default function AdminSquadDetail({ id }: { id: string }) {
   const squads = useAdminData(getAdminSquads, tk("We couldn't load the squads. Please try again."));
   const mentors = useAdminData(getAdminMentors, tk("We couldn't load the mentors. Please try again."));
   const [tab, setTab] = useState<Tab>("overview");
-  const [dialog, setDialog] = useState<"settings" | "task" | "member" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "task" | "member" | "sprint" | null>(null);
+  const [editTask, setEditTask] = useState<AdminSquadTask | null>(null);
+  const [editSprint, setEditSprint] = useState<AdminSprint | null>(null);
   const s = res.data;
 
   const refresh = async () => {
@@ -99,14 +125,27 @@ export default function AdminSquadDetail({ id }: { id: string }) {
           trackName={mentors.data?.mentors.find((m) => m.id === s.monitor?.id)?.trackName ?? null}
           refresh={refresh}
           setSquad={(next) => res.setData(next)}
+          onEditTask={setEditTask}
+          onEditSprint={setEditSprint}
         />
       )}
 
       {s && dialog === "settings" && (
-        <SquadSettingsDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />
+        <SquadSettingsDialog
+          open
+          squad={s}
+          mentors={mentors.data?.mentors}
+          onClose={() => setDialog(null)}
+          onSaved={(next) => res.setData(next)}
+        />
       )}
       {s && dialog === "task" && <AddTaskDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />}
       {s && dialog === "member" && <AddMemberDialog open squad={s} onClose={() => setDialog(null)} onSaved={refresh} />}
+      {s && dialog === "sprint" && (
+        <CompleteSprintDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />
+      )}
+      {s && editTask && <EditTaskDialog task={editTask} squad={s} onClose={() => setEditTask(null)} onSaved={(next) => res.setData(next)} />}
+      {editSprint && <EditSprintDialog sprint={editSprint} onClose={() => setEditSprint(null)} onSaved={(next) => res.setData(next)} />}
     </AdminSurface>
   );
 }
@@ -120,15 +159,19 @@ function SquadWorkspace({
   trackName,
   refresh,
   setSquad,
+  onEditTask,
+  onEditSprint,
 }: {
   s: AdminSquadFull;
   tab: Tab;
   setTab: (tab: Tab) => void;
-  openDialog: (d: "settings" | "task" | "member") => void;
+  openDialog: (d: "settings" | "task" | "member" | "sprint") => void;
   squads: AdminSquad[] | null;
   trackName: string | null;
   refresh: () => Promise<void>;
   setSquad: (s: AdminSquadFull) => void;
+  onEditTask: (task: AdminSquadTask) => void;
+  onEditSprint: (sprint: AdminSprint) => void;
 }) {
   const t = useT();
   const [now] = useState(() => Date.now());
@@ -141,7 +184,9 @@ function SquadWorkspace({
   const daysLeft = sprint ? Math.ceil((new Date(sprint.endDate).getTime() - now) / 86_400_000) : null;
   const squadXp = s.members.reduce((n, m) => n + m.totalXp, 0);
   const ranked = [...s.members].sort((a, b) => b.totalXp - a.totalXp);
-  const events = taskActivity(tasks);
+  const loadWork = useCallback(() => getSquadActivity(s.id), [s.id]);
+  const work = useAdminData(loadWork, tk("We couldn't load the GitHub and Figma activity.")).data?.items ?? [];
+  const events = [...taskActivity(tasks), ...workActivity(work)].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const completion = Math.round(sprint?.progress ?? s.progress);
 
   const tabLabel = (key: Tab, label: string) =>
@@ -153,6 +198,8 @@ function SquadWorkspace({
 
   const side = (
     <aside className="grid min-w-0 content-start gap-[1.2em]">
+      {s.status !== "Completed" && <LeaveRequestsPanel squadId={s.id} onChanged={() => void refresh()} />}
+      <SubmissionPanel squadId={s.id} />
       <MentorNotes mentorName={s.monitor?.fullName ?? null} />
       <Leaderboard ranked={ranked} sprintName={sprint?.name ?? null} />
       <LiveActivity events={events} now={now} onViewAll={() => setTab("activity")} />
@@ -170,7 +217,12 @@ function SquadWorkspace({
           <button type="button" onClick={() => openDialog("settings")} className={SECONDARY}>
             <Settings className="size-[1.1em]" /> {t("Squad Settings")}
           </button>
-          <button type="button" disabled title={t("Coming soon")} className={SECONDARY}>
+          <button
+            type="button"
+            onClick={() => openDialog("sprint")}
+            disabled={!sprint || sprint.status !== "Active" || s.status === "Completed"}
+            className={SECONDARY}
+          >
             <Flag className="size-[1.1em]" /> {t("Complete Sprint")}
           </button>
           <button type="button" onClick={() => openDialog("task")} disabled={!sprint || sprint.status !== "Active"} className={BTN_PRIMARY}>
@@ -236,6 +288,8 @@ function SquadWorkspace({
             </span>
           </div>
         </div>
+
+        <RiskBanner squad={s} />
 
         <div role="tablist" className="relative flex flex-wrap gap-[0.3em]">
           {TABS.map((x) => (
@@ -313,11 +367,19 @@ function SquadWorkspace({
 
       {(tab === "overview" || tab === "board") && (
         <div className="grid items-start gap-[1.2em] xl:grid-cols-[minmax(0,3fr)_minmax(15em,1fr)]">
-          <TaskBoard sprintName={sprint?.name ?? null} tasks={tasks} members={s.members} onAdd={() => openDialog("task")} />
+          <TaskBoard
+            sprintName={sprint?.name ?? null}
+            tasks={tasks}
+            members={s.members}
+            onAdd={() => openDialog("task")}
+            onEdit={onEditTask}
+            onChanged={() => void refresh()}
+          />
           {side}
         </div>
       )}
       {tab === "members" && <MembersPanel squad={s} squads={squads} onAdd={() => openDialog("member")} onChanged={refresh} />}
+      {tab === "links" && <LinksPanel squadId={s.id} />}
       {tab === "brief" && (
         <ProjectBrief squad={s} onEditProject={() => openDialog("settings")} onUseCases={(useCases) => setSquad({ ...s, useCases })} />
       )}
@@ -328,6 +390,9 @@ function SquadWorkspace({
         </div>
       )}
       {tab === "activity" && <ActivityFeed events={events} now={now} />}
+      {tab === "sprints" && s.sprints.length > 0 && (
+        <ProjectClock squadId={s.id} loadClock={getAdminSquadClock} loadSprint={getAdminSquadSprint} className={`${PANEL} !p-[1.3em]`} />
+      )}
       {tab === "sprints" && (
         <section className={`${PANEL} p-[1.3em]`}>
           <h3 className="mb-[0.9em] flex items-center gap-[0.5em] text-[1.05em] font-bold text-[#0b1b2b]">
@@ -343,8 +408,15 @@ function SquadWorkspace({
                     <SprintLink squadId={s.id} sprintId={p.id} className="font-bold text-[#0b1b2b]">
                       {p.name}
                     </SprintLink>
-                    <span className="text-[#5b6b7c]">
+                    <span className="flex items-center gap-[0.6em] text-[#5b6b7c]">
                       {shortDate(p.startDate)} – {shortDate(p.endDate)} · {t(p.status)}
+                      <button
+                        type="button"
+                        onClick={() => onEditSprint(p)}
+                        className="inline-flex items-center gap-[0.3em] rounded-[0.5em] bg-[#eef3fb] px-[0.6em] py-[0.2em] text-[0.9em] font-semibold text-[#14365a] hover:bg-[#e3ecf7]"
+                      >
+                        <Pencil className="size-[0.9em]" /> {t("Edit")}
+                      </button>
                     </span>
                   </div>
                   <div className="mt-[0.5em] flex items-center gap-[0.6em] text-[0.78em]">

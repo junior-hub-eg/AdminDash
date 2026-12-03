@@ -1,5 +1,5 @@
 /** The admin pages (backend AdminController, 23 Oct 2026). Only the admin account can call these. */
-import { api } from "@/lib/api-client";
+import { api, API_BASE_URL } from "@/lib/api-client";
 
 export type TrackLevel = "Beginner" | "Intermediate" | "Advanced";
 
@@ -82,6 +82,9 @@ export interface AdminSquad {
   progress: number;
   students: number;
   capacity: number;
+  /** The catalog project; null for squads formed before the catalog. */
+  projectId?: string | null;
+  projectLogoUrl?: string | null;
 }
 
 export interface AdminMentor {
@@ -246,7 +249,11 @@ export interface AdminRole {
   meta: string;
   isSystemRole: boolean;
   permissions: RolePermission[];
+  /** Whose pages the matrix lists: the admin site, or the Mentor, Teacher or Student dashboard (27 Oct 2026). */
+  audience: RoleAudience;
 }
+
+export type RoleAudience = "Admin" | "Mentor" | "Teacher" | "Student";
 
 export const getAdminRoles = () => api.get<AdminRole[]>("/api/v1/admin/roles");
 /** The description is left as it is. */
@@ -333,6 +340,20 @@ export interface AdminSquadTask {
   assigneeName: string | null;
   updatedUtc: string;
   completedUtc: string | null;
+  /** The deadline (2 Dec 2026), yyyy-MM-dd; daysLeft is negative once past. */
+  dueDate?: string | null;
+  daysLeft?: number | null;
+  isLate?: boolean;
+  /** Late and not extended yet. */
+  canExtend?: boolean;
+  extended?: boolean;
+  evidenceUrl?: string | null;
+  /** A signed API path to the screenshot. */
+  evidenceImageUrl?: string | null;
+  returnComment?: string | null;
+  /** The student said they are stuck (phase D): why, and since when. */
+  blockedReason?: string | null;
+  blockedUtc?: string | null;
 }
 
 export type UseCaseInput = Omit<UseCase, "id" | "updatedUtc" | "sortOrder"> & { sortOrder?: number };
@@ -353,7 +374,12 @@ export interface AdminSquadFull {
   projectRevealedUtc: string | null;
   completedUtc: string | null;
   tasks: AdminSquadTask[] | null;
+  /** Set by the hourly watch while the squad is at risk (phase D). */
+  atRiskSinceUtc?: string | null;
+  riskReasons?: RiskReason[];
 }
+
+export type RiskReason = "BehindSchedule" | "LateTasks" | "BlockedTasks" | "InactiveMembers";
 
 export interface AvailableSquadStudent {
   id: string;
@@ -397,8 +423,112 @@ export const updateUseCase = (id: string, body: UseCaseInput) => api.put<UseCase
 export const deleteUseCase = (id: string) => api.delete<void>(`/api/v1/admin/use-cases/${id}`);
 export const addSquadTask = (
   squadId: string,
-  body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number }
+  body: { title: string; description?: string; assigneeStudentId?: string | null; storyPoints?: number; dueDate?: string }
 ) => api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/tasks`, body);
+/** The admin controls everything in a squad (2 Dec 2026): edit, reassign, delete and review any task, change a sprint. */
+export const updateAdminTask = (
+  id: string,
+  body: { title?: string; description?: string; assigneeStudentId?: string; storyPoints?: number; dueDate?: string },
+) => api.put<AdminSquadFull>(`/api/v1/admin/tasks/${id}`, body);
+export const deleteAdminTask = (id: string) => api.delete<void>(`/api/v1/admin/tasks/${id}`);
+export const approveAdminTask = (id: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/approve`);
+export const returnAdminTask = (id: string, comment: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/return`, { comment });
+export const extendAdminTask = (id: string, dueDate: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/extend`, { dueDate });
+/** Clear a student's "I'm blocked" flag. */
+export const unblockAdminTask = (id: string) => api.post<unknown>(`/api/v1/admin/tasks/${id}/unblock`);
+
+export interface AdminLeaveRequest {
+  id: string;
+  squadId: string;
+  squadName: string;
+  studentId: string;
+  studentName: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected" | "Cancelled";
+  decisionNote: string | null;
+  decidedUtc: string | null;
+  createdUtc: string;
+}
+
+/** Every leave request, newest first. */
+export const getAdminLeaveRequests = () => api.get<AdminLeaveRequest[]>("/api/v1/admin/leave-requests");
+/** Approve (the student's open deadlines move later by the leave's length) or reject. */
+export const decideAdminLeave = (id: string, approve: boolean, note?: string) =>
+  api.post<AdminLeaveRequest>(`/api/v1/admin/leave-requests/${id}/decide`, { approve, note: note || undefined });
+export const updateAdminSprint = (id: string, body: { name?: string; startDate?: string; endDate?: string }) =>
+  api.put<AdminSquadFull>(`/api/v1/admin/sprints/${id}`, body);
+/* ---------- Project links and access (2 Dec 2026) ---------- */
+
+export type SquadLinkKind = "Figma" | "GitHub" | "LiveSite" | "Api" | "Demo" | "TestReport" | "Standup" | "Grooming" | "Other";
+export type LinkAccess = "None" | "Pending" | "Invited" | "Granted" | "ReadOnly" | "Failed";
+
+export interface AdminSquadLink {
+  id: string;
+  kind: SquadLinkKind;
+  url: string;
+  access: LinkAccess;
+  accessNote: string | null;
+  accessUpdatedUtc: string | null;
+}
+
+export interface AdminMemberLinks {
+  studentId: string;
+  fullName: string;
+  photoUrl: string | null;
+  role: string;
+  /** Still in the squad (members leave it when the project is completed). */
+  current: boolean;
+  githubUsername: string | null;
+  figmaEmail: string | null;
+  links: AdminSquadLink[];
+}
+
+export interface AdminSquadLinks {
+  squadId: string;
+  squadName: string;
+  projectStatus: string;
+  members: AdminMemberLinks[];
+}
+
+export const getSquadLinks = (squadId: string) => api.get<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links`);
+/** Replaces the squad's links; GitHub links send the member a repository invite. */
+export const saveSquadLinks = (squadId: string, links: { studentId: string; kind: SquadLinkKind; url: string }[]) =>
+  api.put<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links`, { links });
+export const syncSquadLinks = (squadId: string) => api.post<AdminSquadLinks>(`/api/v1/admin/squads/${squadId}/links/sync`);
+/** The admin shared the Figma file (or another link) by hand. */
+export const markLinkAccess = (linkId: string, granted: boolean) =>
+  api.put<AdminSquadLinks>(`/api/v1/admin/links/${linkId}/access`, { granted });
+/** What GitHub or Figma reported on the squad's project (phase C, 2 Dec 2026). */
+export type WorkActivityKind = "Commit" | "PullRequestOpened" | "PullRequestMerged" | "FigmaVersion" | "FigmaComment";
+export interface WorkActivity {
+  id: string;
+  source: "GitHub" | "Figma";
+  kind: WorkActivityKind;
+  title: string;
+  url: string | null;
+  /** The GitHub login or Figma handle. */
+  actor: string | null;
+  /** Null when the login or handle matches no member. */
+  studentId: string | null;
+  studentName: string | null;
+  xpAwarded: number;
+  occurredUtc: string;
+  createdUtc: string;
+}
+export interface SquadWorkActivity {
+  squadId: string;
+  items: WorkActivity[];
+}
+export const getSquadActivity = (squadId: string) => api.get<SquadWorkActivity>(`/api/v1/admin/squads/${squadId}/activity`);
+
+/** An API path (such as a signed screenshot link) as a full URL. */
+export const apiHref = (path: string) => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
+/** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
+export const completeSquadSprint = (squadId: string) =>
+  api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/sprints/complete`);
 /** Moves the student to another squad, or out of their squad when squadId is null. */
 export const moveStudentSquad = (studentId: string, squadId: string | null, role?: SquadRole) =>
   api.put<{ squad: AdminSquadFull | null }>(`/api/v1/admin/students/${studentId}/move-squad`, { squadId, role: role ?? null });
@@ -415,7 +545,94 @@ export const createSquad = (body: {
   level: TrackLevel;
   seats?: string;
   monitorId?: string | null;
+  /** A catalog project: its title, description, level and team replace the fields given. */
+  projectId?: string | null;
 }) => api.post<AdminSquad>("/api/v1/admin/squads", body);
+
+// ---------- Project catalog (27 Oct 2026) ----------
+
+export type ProjectLinkKind = "Chat" | "Meeting" | "Figma" | "GitHub" | "Drive" | "Docs" | "Other";
+export const PROJECT_LINK_KINDS: ProjectLinkKind[] = ["Chat", "Meeting", "Figma", "GitHub", "Drive", "Docs", "Other"];
+
+export interface ProjectLink {
+  kind: ProjectLinkKind;
+  /** Empty shows the kind. */
+  label: string;
+  url: string;
+}
+
+/** A project of the catalog, apart from the squads; new squads of its level get one at random. */
+export interface AdminProject {
+  id: string;
+  title: string;
+  description: string;
+  /** A link or a data:image URL; null for none. */
+  logoUrl: string | null;
+  level: TrackLevel;
+  /** The team by role, for example "Frontend:2,Backend:1". */
+  seats: string;
+  teamSize: number;
+  durationWeeks: number;
+  /** Every squad that got it; activeSquads are still building it (its level and team are locked then). */
+  squads: number;
+  activeSquads: number;
+  createdUtc: string;
+  links: ProjectLink[];
+  brief: ProjectBrief;
+  /** The links each role of the team submits; roles not set by the admin get their usual links. */
+  requiredLinks: RequiredLinks[];
+}
+
+/** The PRD the squad reads on its project page; the list fields have one item per line. */
+export interface ProjectBrief {
+  problem: string;
+  goals: string;
+  targetUsers: string;
+  useCases: string;
+  /** User stories, for example "As a student I can post a lost item". */
+  requirements: string;
+  deliverables: string;
+  acceptanceCriteria: string;
+}
+
+/** The links a member submits for the project (WorkLinkKind on the backend). */
+export type SubmitLinkKind = "Figma" | "GitHub" | "LiveSite" | "Api" | "Demo" | "TestReport" | "Other";
+export const SUBMIT_LINK_KINDS: SubmitLinkKind[] = ["Figma", "GitHub", "LiveSite", "Api", "Demo", "TestReport", "Other"];
+
+export interface RequiredLinks {
+  role: SquadRole;
+  kinds: SubmitLinkKind[];
+}
+
+export interface ProjectInput {
+  title: string;
+  description: string;
+  logoUrl: string | null;
+  level: TrackLevel;
+  seats: string;
+  durationWeeks: number;
+  links: ProjectLink[];
+  brief: ProjectBrief;
+  requiredLinks: RequiredLinks[];
+}
+
+export const getProjects = () => api.get<AdminProject[]>("/api/v1/admin/projects");
+export const createProject = (body: ProjectInput) => api.post<AdminProject>("/api/v1/admin/projects", body);
+export const updateProject = (id: string, body: ProjectInput) => api.put<AdminProject>(`/api/v1/admin/projects/${id}`, body);
+export const deleteProject = (id: string) => api.delete<unknown>(`/api/v1/admin/projects/${id}`);
+
+/** "Frontend:2,Backend:1" as role counts. */
+export function parseSeats(seats: string): Partial<Record<SquadRole, number>> {
+  const result: Partial<Record<SquadRole, number>> = {};
+  for (const part of seats.split(",")) {
+    const [role, count] = part.split(":").map((x) => x.trim());
+    if (SQUAD_ROLES.includes(role as SquadRole) && Number(count) > 0) result[role as SquadRole] = Number(count);
+  }
+  return result;
+}
+
+export const formatSeats = (seats: Partial<Record<SquadRole, number>>) =>
+  SQUAD_ROLES.filter((r) => (seats[r] ?? 0) > 0).map((r) => `${r}:${seats[r]}`).join(",");
 
 /** Students who learn a track but have no mentor in it, oldest first. */
 export interface UnassignedStudent {
@@ -644,3 +861,139 @@ export interface PlatformActivity {
   createdUtc: string;
 }
 export const getPlatformActivity = (limit = 6) => api.get<PlatformActivity[]>(`/api/v1/admin/activity?limit=${limit}`);
+
+// ---------- Phase E (3 Dec 2026): demo video, peer evaluation, squads report ----------
+
+/** What a member was given by teammates: averages from 1 to 5 and comments, never who wrote them. */
+export interface AdminPeerSummary {
+  studentId: string;
+  fullName: string;
+  photoUrl: string | null;
+  role: string;
+  count: number;
+  teamwork: number | null;
+  communication: number | null;
+  delivery: number | null;
+  comments: string[];
+}
+
+export interface AdminSubmissionExtras {
+  demoVideoUrl: string | null;
+  demoSetByName: string | null;
+  demoSetUtc: string | null;
+  reviewersDone: number;
+  reviewersTotal: number;
+  peerReviews: AdminPeerSummary[];
+}
+
+export const getAdminSubmissionExtras = (squadId: string) => api.get<AdminSubmissionExtras>(`/api/v1/admin/squads/${squadId}/submission`);
+
+/** One row of the squads report. Status: InProgress, InReview or Completed. */
+export interface SquadReportRow {
+  squadId: string;
+  name: string;
+  projectTitle: string;
+  level: string;
+  status: "InProgress" | "InReview" | "Completed";
+  monitorName: string | null;
+  members: number;
+  submitted: number;
+  tasksDone: number;
+  tasksTotal: number;
+  progress: number;
+  lateTasks: number;
+  blockedTasks: number;
+  atRisk: boolean;
+  riskReasons: RiskReason[];
+  hasDemo: boolean;
+  peerReviewers: number;
+  reviewRounds: number;
+  lastDecision: "Approved" | "ChangesRequested" | null;
+  averageScore: number | null;
+  revealedUtc: string | null;
+  completedUtc: string | null;
+}
+
+export const getSquadsReport = () => api.get<SquadReportRow[]>("/api/v1/admin/reports/squads");
+
+/* Phase F (3 Dec 2026): the project clock, a ring split into the project's sprints that fills as each sprint completes. */
+
+export interface ClockSprint {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: "Planned" | "Active" | "Closed";
+  /** Tasks done of the sprint's tasks, in percent: how full its segment is. */
+  progress: number;
+  tasksDone: number;
+  tasksTotal: number;
+  pointsDone: number;
+  pointsTotal: number;
+}
+
+export interface ProjectClock {
+  squadId: string;
+  squadName: string;
+  projectTitle: string;
+  status: ProjectStatusName;
+  completedUtc: string | null;
+  progress: number;
+  sprints: ClockSprint[];
+}
+
+export type ProjectStatusName = "InProgress" | "InReview" | "Completed";
+
+export interface SprintTask {
+  id: string;
+  title: string;
+  status: "ToDo" | "InProgress" | "Review" | "Done";
+  storyPoints: number;
+  dueDate: string | null;
+  completedUtc: string | null;
+  late: boolean;
+  extended: boolean;
+  returned: number;
+  evidenceUrl: string | null;
+}
+
+export interface MemberSprint {
+  studentId: string;
+  fullName: string;
+  photoUrl: string | null;
+  role: string;
+  tasksDone: number;
+  tasksTotal: number;
+  pointsDone: number;
+  late: number;
+  extended: number;
+  returned: number;
+  commits: number;
+  pullRequests: number;
+  figmaVersions: number;
+  xp: number;
+  /** The monitor's score from 1 to 5, on the last sprint; a student sees only their own, when shared. */
+  mentorScore: number | null;
+  tasks: SprintTask[];
+}
+
+export interface SprintReview {
+  round: number;
+  decision: "Approved" | "ChangesRequested";
+  feedback: string;
+  createdUtc: string;
+  averageScore: number | null;
+}
+
+export interface SprintReport extends Omit<ClockSprint, "id"> {
+  squadId: string;
+  squadName: string;
+  sprintId: string;
+  delays: number;
+  members: MemberSprint[];
+  reviews: SprintReview[];
+}
+
+export const getAdminSquadClock = (squadId: string) => api.get<ProjectClock>(`/api/v1/admin/squads/${squadId}/clock`);
+export const getAdminSquadSprint = (squadId: string, sprintId: string) =>
+  api.get<SprintReport>(`/api/v1/admin/squads/${squadId}/sprints/${sprintId}`);
