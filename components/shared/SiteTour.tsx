@@ -16,6 +16,33 @@ export interface TourStop {
   body: string;
 }
 
+const REPLAY_KEY = "jh-tour-replay";
+const REPLAY_EVENT = "jh-tour-replay";
+
+/**
+ * "Replay tour" (in the account menu): shows the tour again from the start. The caller also opens the dashboard;
+ * the tour there picks the request up, whether it is already open (the event) or opens next (the flag).
+ */
+export function replayTour() {
+  try {
+    sessionStorage.setItem(REPLAY_KEY, "1");
+  } catch {
+    // No storage: only a tour already on screen can hear the event.
+  }
+  window.dispatchEvent(new Event(REPLAY_EVENT));
+}
+
+/** Whether a replay was asked for; it is used up once read. Without storage, only the event itself counts. */
+function takeReplay(fromEvent: boolean) {
+  try {
+    if (sessionStorage.getItem(REPLAY_KEY) !== "1") return false;
+    sessionStorage.removeItem(REPLAY_KEY);
+    return true;
+  } catch {
+    return fromEvent;
+  }
+}
+
 const PAD = 6;
 const GAP = 14;
 const ARROW = 34;
@@ -97,21 +124,33 @@ export function SiteTour({ stops: allStops, enabled, storageKey }: { stops: Tour
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
-  // Starts once the dashboard has drawn its buildings, unless this student already finished or skipped it.
+  // Starts once the page has drawn its parts: the first time, or again when "Replay tour" asked for it.
   useEffect(() => {
     if (!enabled) return;
+    let timer = 0;
+    const start = (delay: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setStops(allStops.filter((s) => !s.target || findTarget(s.target)));
+        setIndex(0);
+      }, delay);
+    };
+    const onReplay = () => {
+      if (takeReplay(true)) start(300);
+    };
+
     let seen = false;
     try {
       seen = localStorage.getItem(doneKey) === "done";
     } catch {
       // No storage (private window): show the tour, it just won't be remembered.
     }
-    if (seen) return;
-    const timer = window.setTimeout(() => {
-      setStops(allStops.filter((s) => !s.target || findTarget(s.target)));
-      setIndex(0);
-    }, 900);
-    return () => window.clearTimeout(timer);
+    if (takeReplay(false) || !seen) start(900);
+    window.addEventListener(REPLAY_EVENT, onReplay);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(REPLAY_EVENT, onReplay);
+    };
   }, [enabled, doneKey, allStops]);
 
   const finish = useCallback(() => {

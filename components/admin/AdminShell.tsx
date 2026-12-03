@@ -34,6 +34,7 @@ import {
   UserRound,
   Users,
   type LucideIcon,
+  RotateCcw,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { landingFont } from "@/components/Landing/font";
@@ -41,6 +42,7 @@ import { APPROVALS_CHANGED, getApprovals, getMyAdminPermissions, type MyAdminPer
 import { getUnreadNotificationCount } from "@/lib/notifications-api";
 import { ChatButton } from "@/components/chat/ChatButton";
 import { AdminTour } from "./AdminTour";
+import { replayTour } from "@/components/shared/SiteTour";
 import { useI18n } from "@/lib/i18n/client";
 import { tk } from "@/lib/i18n/translate";
 
@@ -530,6 +532,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     >
                       <UserRound className="size-[1.1em]" /> {t("Profile")}
                     </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        replayTour();
+                        router.push("/admin/dashboard" as Route);
+                      }}
+                      className="flex w-full items-center gap-[0.6em] px-[1.1em] py-[0.7em] text-start text-[0.85em] font-semibold text-[#14365a] hover:bg-[#eef4fa]"
+                    >
+                      <RotateCcw className="size-[1.1em]" /> {t("Replay tour")}
+                    </button>
                     <button
                       type="button"
                       role="menuitem"
