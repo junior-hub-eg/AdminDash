@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import {
   addSquadTask,
+  finishSquadProject,
   completeSquadSprint,
   setSquadMonitor,
   updateAdminSprint,
@@ -274,6 +275,38 @@ export function CompleteSprintDialog({
           <p className="text-[#334155]">{t("This squad has no active sprint yet.")}</p>
         )}
         <Footer saving={saving} error={error} onClose={onClose} label="Complete Sprint" />
+      </form>
+    </AdminDialog>
+  );
+}
+
+/** "Finish project" (3 Dec 2026): the squad is done early, so no new sprint; the project goes straight to review. */
+export function FinishProjectDialog({
+  onClose,
+  squad,
+  onSaved,
+}: {
+  onClose: () => void;
+  squad: AdminSquadFull;
+  onSaved: (squad: AdminSquadFull) => void;
+}) {
+  const t = useT();
+  const { saving, error, run } = useSave(onClose);
+  const open = (squad.tasks ?? []).filter((task) => task.status !== "Done").length;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => onSaved(await finishSquadProject(squad.id)), tk("We couldn't finish the project. Please try again."));
+  };
+
+  return (
+    <AdminDialog open title="Finish project" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-3 text-[0.8rem]">
+        <div className="grid gap-2 text-[#334155]">
+          <p>{t("No new sprint: the project goes straight to review, without waiting for each student to submit. Then approve it, or request changes if something is missing.")}</p>
+          {open > 0 && <p className="font-semibold text-[#a35f00]">{t("{n} tasks are not done yet.", { n: open })}</p>}
+        </div>
+        <Footer saving={saving} error={error} onClose={onClose} label="Finish project" />
       </form>
     </AdminDialog>
   );

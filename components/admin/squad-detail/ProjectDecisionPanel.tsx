@@ -34,7 +34,7 @@ export function ProjectDecisionPanel({ squadId, onDecided }: { squadId: string; 
     <section className={`${PANEL} border-[#0b89a6] p-[1.1em]`}>
       <h3 className="text-[1em] font-bold text-[#0b1b2b]">{t("Project waiting for a decision")}</h3>
       <p className="mt-[0.3em] text-[0.75em] text-[#5b6b7c]">
-        {t("Every member submitted. Approve to complete the project, or send it back with what to change. The students and the mentor are told.")}
+        {t("The project is in review. Approve to complete it, or send it back with what to change. The students and the mentor are told.")}
       </p>
       <textarea
         rows={3}
