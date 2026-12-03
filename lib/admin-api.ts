@@ -529,6 +529,8 @@ export const apiHref = (path: string) => (path.startsWith("http") ? path : `${AP
 /** Closes the active sprint today and starts the next one for 14 days; tasks not done move to it. */
 export const completeSquadSprint = (squadId: string) =>
   api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/sprints/complete`);
+/** "Finish project" (3 Dec 2026): done early, no new sprint; the project goes straight to review. */
+export const finishSquadProject = (squadId: string) => api.post<AdminSquadFull>(`/api/v1/admin/squads/${squadId}/finish`);
 /** Moves the student to another squad, or out of their squad when squadId is null. */
 export const moveStudentSquad = (studentId: string, squadId: string | null, role?: SquadRole) =>
   api.put<{ squad: AdminSquadFull | null }>(`/api/v1/admin/students/${studentId}/move-squad`, { squadId, role: role ?? null });
