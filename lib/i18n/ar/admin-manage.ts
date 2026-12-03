@@ -561,4 +561,22 @@ export const adminManage: Record<string, string> = {
   "{n} ratings": "{n} تقييمات",
   "1 rating": "تقييم واحد",
   "{shown} of {total} squads": "{shown} من {total} فرق",
+
+  // Phase F: the project clock
+  "Project clock": "ساعة المشروع",
+  "Current sprint": "السبرنت الحالي",
+  "{name}: {n}% done": "{name}: أُنجز {n}%",
+  "Extended": "مُدِّد",
+  "Returned": "أُعيدت",
+  "Commits": "الإيداعات",
+  "Merged pull requests": "طلبات الدمج المدموجة",
+  "Figma versions": "إصدارات Figma",
+  "Monitor's score": "تقييم المشرف",
+  "No sprints yet.": "لا توجد سبرنتات بعد.",
+  "No tasks in this sprint.": "لا توجد مهام في هذا السبرنت.",
+  "pts": "نقطة",
+  "Returned {n}×": "أُعيدت {n} مرة",
+  "Evidence": "الدليل",
+  "{n} delays": "{n} تأخيرات",
+  "Project reviews": "مراجعات المشروع",
 };

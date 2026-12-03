@@ -25,7 +25,9 @@ import {
 } from "lucide-react";
 import {
   getAdminMentors,
+  getAdminSquadClock,
   getAdminSquadFull,
+  getAdminSquadSprint,
   getAdminSquads,
   getSquadActivity,
   type AdminSprint,
@@ -48,6 +50,7 @@ import { ProjectBrief } from "./squad-detail/ProjectBrief";
 import { LeaveRequestsPanel, RiskBanner } from "./squad-detail/WatchPanels";
 import { SubmissionPanel } from "./squad-detail/SubmissionPanel";
 import { SprintLink } from "./squad-detail/SprintDetails";
+import { ProjectClock } from "./squad-detail/ProjectClock";
 import {
   AddMemberDialog,
   AddTaskDialog,
@@ -387,6 +390,9 @@ function SquadWorkspace({
         </div>
       )}
       {tab === "activity" && <ActivityFeed events={events} now={now} />}
+      {tab === "sprints" && s.sprints.length > 0 && (
+        <ProjectClock squadId={s.id} loadClock={getAdminSquadClock} loadSprint={getAdminSquadSprint} className={`${PANEL} !p-[1.3em]`} />
+      )}
       {tab === "sprints" && (
         <section className={`${PANEL} p-[1.3em]`}>
           <h3 className="mb-[0.9em] flex items-center gap-[0.5em] text-[1.05em] font-bold text-[#0b1b2b]">
