@@ -40,6 +40,7 @@ import { landingFont } from "@/components/Landing/font";
 import { APPROVALS_CHANGED, getApprovals, getMyAdminPermissions, type MyAdminPermissions, getMentorRequests, getTrackChangeRequests, getTrackRequests } from "@/lib/admin-api";
 import { getUnreadNotificationCount } from "@/lib/notifications-api";
 import { ChatButton } from "@/components/chat/ChatButton";
+import { AdminTour } from "./AdminTour";
 import { useI18n } from "@/lib/i18n/client";
 import { tk } from "@/lib/i18n/translate";
 
@@ -252,6 +253,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <Link
           href={item.href as Route}
           title={t(item.label)}
+          data-tour={`nav:${item.href}`}
           aria-current={active ? "page" : undefined}
           className={`relative flex items-center gap-3 rounded-[0.75rem] transition-colors ${small ? "py-2 text-[0.74rem]" : "py-[0.6rem] text-[0.8rem]"} ${
             showLabels ? "px-3.5" : "justify-center px-0"
@@ -423,6 +425,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               aria-haspopup="menu"
               aria-expanded={langOpen}
               aria-label={t("Change language")}
+              data-tour="language"
               className={`${glass} flex h-[2.7em] items-center gap-[0.6em] rounded-full px-[1em] text-[0.85em] font-semibold`}
             >
               {currentLocale.short} <ChevronDown className="size-[1.1em]" />
@@ -459,6 +462,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Link
               href={"/admin/notifications" as Route}
               aria-label={t("Notifications")}
+              data-tour="notifications"
               className={`${glass} relative grid size-[2.7em] place-items-center rounded-full`}
             >
               <Bell className="size-[1.15em]" />
@@ -476,6 +480,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
+                data-tour="profile"
                 className={`${glass} flex h-[2.7em] items-center gap-[0.6em] rounded-full ps-[0.25em] pe-[0.9em] text-[0.85em] font-semibold`}
               >
                 {/* Avatar: the head with the cap fills the circle, like the Figma pill */}
@@ -548,6 +553,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      {/* The first-visit tour, on the dashboard. */}
+      <AdminTour enabled={pathname === "/admin/dashboard"} storageKey={user?.email ?? "local"} />
     </div>
   );
 }
