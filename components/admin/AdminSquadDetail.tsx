@@ -22,6 +22,7 @@ import {
   Pencil,
   Wand2,
   Zap,
+  FileSpreadsheet,
 } from "lucide-react";
 import {
   getAdminMentors,
@@ -59,6 +60,7 @@ import {
   EditTaskDialog,
   SquadSettingsDialog,
 } from "./squad-detail/SquadDialogs";
+import { TaskImportDialog } from "./squad-detail/TaskImportDialog";
 
 type Tab = "overview" | "members" | "links" | "brief" | "sprints" | "board" | "leaderboard" | "activity";
 
@@ -84,7 +86,7 @@ export default function AdminSquadDetail({ id }: { id: string }) {
   const squads = useAdminData(getAdminSquads, tk("We couldn't load the squads. Please try again."));
   const mentors = useAdminData(getAdminMentors, tk("We couldn't load the mentors. Please try again."));
   const [tab, setTab] = useState<Tab>("overview");
-  const [dialog, setDialog] = useState<"settings" | "task" | "member" | "sprint" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "task" | "import" | "member" | "sprint" | null>(null);
   const [editTask, setEditTask] = useState<AdminSquadTask | null>(null);
   const [editSprint, setEditSprint] = useState<AdminSprint | null>(null);
   const s = res.data;
@@ -140,6 +142,9 @@ export default function AdminSquadDetail({ id }: { id: string }) {
         />
       )}
       {s && dialog === "task" && <AddTaskDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />}
+      {s && dialog === "import" && (
+        <TaskImportDialog squad={s} sprintEnd={s.sprints.find((p) => p.status === "Active")?.endDate} onClose={() => setDialog(null)} onSaved={() => void refresh()} />
+      )}
       {s && dialog === "member" && <AddMemberDialog open squad={s} onClose={() => setDialog(null)} onSaved={refresh} />}
       {s && dialog === "sprint" && (
         <CompleteSprintDialog open squad={s} onClose={() => setDialog(null)} onSaved={(next) => res.setData(next)} />
@@ -165,7 +170,7 @@ function SquadWorkspace({
   s: AdminSquadFull;
   tab: Tab;
   setTab: (tab: Tab) => void;
-  openDialog: (d: "settings" | "task" | "member" | "sprint") => void;
+  openDialog: (d: "settings" | "task" | "import" | "member" | "sprint") => void;
   squads: AdminSquad[] | null;
   trackName: string | null;
   refresh: () => Promise<void>;
@@ -224,6 +229,9 @@ function SquadWorkspace({
             className={SECONDARY}
           >
             <Flag className="size-[1.1em]" /> {t("Complete Sprint")}
+          </button>
+          <button type="button" onClick={() => openDialog("import")} disabled={!sprint || sprint.status !== "Active" || s.status === "Completed"} className={SECONDARY}>
+            <FileSpreadsheet className="size-[1.1em]" /> {t("Import from sheet")}
           </button>
           <button type="button" onClick={() => openDialog("task")} disabled={!sprint || sprint.status !== "Active"} className={BTN_PRIMARY}>
             <SquarePlus className="size-[1.1em]" /> {t("Add Task")}
