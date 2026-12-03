@@ -25,4 +25,5 @@ export const tour: Record<string, string> = {
   "Skip tour": "تخطي الجولة",
   "Start tour": "ابدأ الجولة",
   "Finish": "إنهاء",
+  "Replay tour": "إعادة الجولة",
 };
